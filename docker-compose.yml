@@ -1,0 +1,189 @@
+name: docurag
+
+services:
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+
+    ports:
+      - "3000:3000"
+
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+      - frontend_next:/app/.next
+
+    environment:
+      NEXT_TELEMETRY_DISABLED: 1
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # -------------------------
+  # BACKEND
+  # -------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    ports:
+      - "8000:8000"
+
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+      EMBEDDING_MODEL: intfloat/multilingual-e5-small
+      EMBEDDING_DEVICE: cpu
+      EMBEDDING_BATCH_SIZE: 32
+      HF_HOME: /models/huggingface
+
+    volumes:
+      - ./backend:/app
+      - ./documents:/app/documents
+      - rag_data:/app/data
+      - huggingface_cache:/models/huggingface
+
+    depends_on:
+      pdf-ingestion:
+        condition: service_completed_successfully
+      ollama-init:
+        condition: service_completed_successfully
+      invoice-ingestion:
+        condition: service_completed_successfully
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  # -------------------------
+  # INGESTION
+  # -------------------------
+  pdf-ingestion:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    command: ["python", "-m", "scripts.ingest_documents"]
+
+    environment:
+      EMBEDDING_MODEL: intfloat/multilingual-e5-small
+      EMBEDDING_DEVICE: cpu
+      EMBEDDING_BATCH_SIZE: 32
+      HF_HOME: /models/huggingface
+
+    volumes:
+      - ./backend:/app
+      - ./documents:/app/documents
+      - rag_data:/app/data
+      - huggingface_cache:/models/huggingface
+
+    restart: "no"
+
+
+  invoice-ingestion:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    container_name: rag-invoice-ingestion
+
+    command: python -m scripts.ingest_invoices
+
+    environment:
+      INVOICES_DIR: /app/invoices
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+      EMBEDDING_MODEL: intfloat/multilingual-e5-small
+      EMBEDDING_DEVICE: cpu
+      EMBEDDING_BATCH_SIZE: 32
+      HF_HOME: /models/huggingface
+
+    volumes:
+      - ./backend:/app
+      - ./invoices:/app/invoices:ro
+      - rag_data:/app/data
+      - huggingface_cache:/models/huggingface
+
+    depends_on:
+      ollama-init:
+        condition: service_completed_successfully
+
+    restart: "no"
+
+  # -------------------------
+  # OLLAMA
+  # -------------------------
+  ollama:
+    image: ollama/ollama:latest
+    container_name: rag-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+    restart: unless-stopped
+
+
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: rag-ollama-init
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+
+        echo "Iniciando configuración de Ollama..."
+        echo "Modelo: $$OLLAMA_MODEL"
+
+        if ollama show "$$OLLAMA_MODEL" >/dev/null 2>&1; then
+          echo "El modelo ya está instalado."
+        else
+          echo "Descargando modelo..."
+          ollama pull "$$OLLAMA_MODEL"
+        fi
+
+        echo "Modelos instalados:"
+        ollama list
+
+        echo "Inicialización completada."
+    restart: "no"
+
+
+volumes:
+  frontend_node_modules:
+  frontend_next:
+  ollama_models:
+  rag_data:
+  huggingface_cache:
