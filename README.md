@@ -21,17 +21,31 @@ Ejemplos de preguntas:
 
 ### Capturas
 
-**Interfaz inicial**
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/images/01-interfaz-inicial.png" alt="Interfaz inicial de DocuRAG"></td>
+    <td align="center" width="33%"><img src="docs/images/02-pregunta-incendio-fotovoltaica.png" alt="Respuesta sobre actuación ante incendio con la fuente PV-SEC-PM.pdf"></td>
+    <td align="center" width="33%"><img src="docs/images/03-pregunta-factura.png" alt="Respuesta con el importe de la factura y la fuente factura_4.png"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Interfaz inicial</b></sub></td>
+    <td align="center"><sub><b>Documentación técnica</b><br><i>¿Qué hacer en caso de incendio de fotovoltaicas?</i></sub></td>
+    <td align="center"><sub><b>Facturas</b><br><i>¿Cuál es el importe total de la factura de Climatización Rías Baixas?</i></sub></td>
+  </tr>
+</table>
 
-![Interfaz inicial de DocuRAG](docs/images/01-interfaz-inicial.png)
+### Stack tecnológico
 
-**Consulta sobre documentación técnica** — *¿Qué hacer en caso de incendio de fotovoltaicas?*
-
-![Respuesta sobre actuación ante incendio con la fuente PV-SEC-PM.pdf](docs/images/02-pregunta-incendio-fotovoltaica.png)
-
-**Consulta sobre facturas** — *¿Cuál es el importe total de la factura de Climatización Rías Baixas?*
-
-![Respuesta con el importe de la factura y la fuente factura_4.png](docs/images/03-pregunta-factura.png)
+| Capa | Tecnologías |
+|---|---|
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, pnpm |
+| Backend | Python 3.12, FastAPI, Uvicorn, Pydantic, HTTPX |
+| Procesamiento de PDF | PyMuPDF (extracción de texto, detección de encabezados y título del documento) |
+| OCR de facturas | Tesseract (`pytesseract`, idioma `spa`) y Pillow |
+| Embeddings | Sentence Transformers con `intfloat/multilingual-e5-small` |
+| Base de datos vectorial | ChromaDB (persistente, similitud coseno) |
+| LLM | Ollama con `qwen2.5:3b` (configurable mediante `OLLAMA_MODEL`), aceleración por GPU NVIDIA |
+| Infraestructura | Docker y Docker Compose |
 
 ## 1. Requisitos previos
 
