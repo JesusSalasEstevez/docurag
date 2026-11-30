@@ -19,6 +19,20 @@ Ejemplos de preguntas:
 - *¿Cuánto se pagó por el retoque fotográfico?*
 - *¿Qué facturas superan los 2.000 euros?*
 
+### Capturas
+
+**Interfaz inicial**
+
+![Interfaz inicial de DocuRAG](docs/images/01-interfaz-inicial.png)
+
+**Consulta sobre documentación técnica** — *¿Qué hacer en caso de incendio de fotovoltaicas?*
+
+![Respuesta sobre actuación ante incendio con la fuente PV-SEC-PM.pdf](docs/images/02-pregunta-incendio-fotovoltaica.png)
+
+**Consulta sobre facturas** — *¿Cuál es el importe total de la factura de Climatización Rías Baixas?*
+
+![Respuesta con el importe de la factura y la fuente factura_4.png](docs/images/03-pregunta-factura.png)
+
 ## 1. Requisitos previos
 
 Para ejecutar el proyecto se necesita:
