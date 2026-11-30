@@ -178,49 +178,6 @@ Para cada caso comprueba que la API responde, que el rechazo coincide con el esp
 }
 ```
 
-## 🩺 Solución de problemas
-
-<details>
-<summary><code>could not select device driver "nvidia" with capabilities: [[gpu]]</code></summary>
-
-Docker no tiene acceso a la GPU. Comprueba que `nvidia-smi` funciona e instala el NVIDIA Container Toolkit (Ubuntu/Debian, incluido WSL2 con Docker Engine nativo):
-
-```bash
-curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
-curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | \
-  sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | \
-  sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
-sudo apt-get update && sudo apt-get install -y nvidia-container-toolkit
-sudo nvidia-ctk runtime configure --runtime=docker
-sudo systemctl restart docker
-docker run --rm --gpus all ubuntu nvidia-smi   # comprobación
-```
-
-</details>
-
-<details>
-<summary><code>failed to bind host port 0.0.0.0:11434/tcp: address already in use</code></summary>
-
-Hay otra instancia de Ollama usando el puerto, normalmente una instalación nativa. Detenla antes de levantar el proyecto:
-
-```bash
-sudo systemctl disable --now ollama
-```
-
-</details>
-
-<details>
-<summary><code>lookup ollama ... no such host</code> o servicios que se quedan en <code>Created</code></summary>
-
-Suele deberse a contenedores de intentos fallidos anteriores. Recréalos (los volúmenes y modelos se conservan):
-
-```bash
-docker compose down
-docker compose up -d --build
-```
-
-</details>
-
 ---
 
 <div align="center">
