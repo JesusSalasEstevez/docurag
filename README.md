@@ -1,311 +1,189 @@
-# DocuRAG – Asistente documental con RAG local
+<div align="center">
 
-Sistema local de consulta documental basado en RAG (*Retrieval-Augmented Generation*) que permite consultar documentación técnica en PDF y facturas en imagen, obtener respuestas fundamentadas y visualizar las fuentes utilizadas.
+# 📚 DocuRAG
 
-Todo el procesamiento (OCR, embeddings, búsqueda vectorial y generación) se ejecuta en local mediante Docker, sin depender de servicios externos.
+**Asistente documental con RAG 100 % local: pregunta en lenguaje natural sobre manuales técnicos en PDF y facturas escaneadas, y obtén respuestas fundamentadas con sus fuentes.**
+
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![ChromaDB](https://img.shields.io/badge/ChromaDB-vector_store-FF6446)
+![Ollama](https://img.shields.io/badge/Ollama-qwen2.5:3b-000000?logo=ollama&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?logo=docker&logoColor=white)
+
+<img src="docs/images/01-interfaz-inicial.png" alt="Interfaz inicial de DocuRAG" width="32%">
+<img src="docs/images/02-pregunta-incendio-fotovoltaica.png" alt="Respuesta a «¿Qué hacer en caso de incendio de fotovoltaicas?» con la fuente PV-SEC-PM.pdf" width="32%">
+<img src="docs/images/03-pregunta-factura.png" alt="Respuesta a «¿Cuál es el importe total de la factura de Climatización Rías Baixas?» con la fuente factura_4.png" width="32%">
+
+<sub>Interfaz inicial · <i>¿Qué hacer en caso de incendio de fotovoltaicas?</i> · <i>¿Cuál es el importe total de la factura de Climatización Rías Baixas?</i></sub>
+
+</div>
+
+---
+
+## ✨ Qué hace
+
+- **Todo en local**: OCR, embeddings, búsqueda vectorial y generación se ejecutan en Docker, sin servicios externos.
+- **Ingesta de PDF técnicos** con detección de encabezados y *chunking* semántico: los párrafos se agrupan por sección y se cortan donde cambia el tema.
+- **Cada fragmento sabe de qué documento viene**: se le antepone el título del documento (p. ej. *Batería LFP B-10 — Hoja de Datos y Mantenimiento*), así una pregunta como *«¿cuál es la vida útil de la batería?»* encuentra el manual correcto.
+- **Facturas en imagen**: OCR con Tesseract y extracción estructurada de los datos con el LLM.
+- **Respuestas con fuentes**: cada respuesta cita el documento, la sección y la página de donde sale.
+- **Rechazo de lo que no está en la documentación**: si no hay contexto suficiente, el asistente lo dice en lugar de inventar.
+- **Evaluación automática** del endpoint `/query` con un conjunto de casos editable.
 
 ### Datos de ejemplo
 
 El repositorio incluye un conjunto de datos **ficticio** para probar el sistema:
 
-- `documents/`: cuatro documentos técnicos en PDF sobre una instalación fotovoltaica doméstica (inversor híbrido HX-5000, batería B-10, cargador de vehículo eléctrico W-22 y procedimiento de seguridad y mantenimiento).
-- `invoices/`: cinco facturas en PNG de proveedores ficticios, procesadas mediante OCR y extracción estructurada con el LLM.
+- `documents/`: cuatro PDF sobre una instalación fotovoltaica doméstica (inversor híbrido HX-5000, batería B-10, cargador de vehículo eléctrico W-22 y procedimiento de seguridad y mantenimiento).
+- `invoices/`: cinco facturas en PNG de proveedores ficticios.
 
-Ejemplos de preguntas:
+Algunas preguntas para empezar:
 
 - *¿Qué distancia libre hay que dejar alrededor del inversor HX-5000?*
 - *¿Cuántos ciclos de vida tiene la batería B-10?*
 - *¿Qué significa el código de error E-205?*
-- *¿Cuánto se pagó por el retoque fotográfico?*
-- *¿Qué facturas superan los 2.000 euros?*
+- *¿Qué hacer en caso de incendio de fotovoltaicas?*
+- *¿Cuál es el importe total de la factura de Climatización Rías Baixas?*
 
-### Capturas
+## 🛠️ Stack
 
-<table>
-  <tr>
-    <td align="center" width="33%"><img src="docs/images/01-interfaz-inicial.png" alt="Interfaz inicial de DocuRAG"></td>
-    <td align="center" width="33%"><img src="docs/images/02-pregunta-incendio-fotovoltaica.png" alt="Respuesta sobre actuación ante incendio con la fuente PV-SEC-PM.pdf"></td>
-    <td align="center" width="33%"><img src="docs/images/03-pregunta-factura.png" alt="Respuesta con el importe de la factura y la fuente factura_4.png"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Interfaz inicial</b></sub></td>
-    <td align="center"><sub><b>Documentación técnica</b><br><i>¿Qué hacer en caso de incendio de fotovoltaicas?</i></sub></td>
-    <td align="center"><sub><b>Facturas</b><br><i>¿Cuál es el importe total de la factura de Climatización Rías Baixas?</i></sub></td>
-  </tr>
-</table>
+| | |
+| --- | --- |
+| **Frontend** | Next.js 16 + React 19 + TypeScript, Tailwind CSS 4, pnpm |
+| **Backend** | Python 3.12, FastAPI + Uvicorn, Pydantic, HTTPX |
+| **PDF** | PyMuPDF para extraer texto, tamaños de fuente y título del documento |
+| **OCR** | Tesseract (`pytesseract`, idioma `spa`) y Pillow |
+| **Embeddings** | Sentence Transformers con `intfloat/multilingual-e5-small` |
+| **Base vectorial** | ChromaDB persistente con similitud coseno |
+| **LLM** | Ollama con `qwen2.5:3b` (configurable con `OLLAMA_MODEL`), acelerado por GPU NVIDIA |
+| **Infraestructura** | Docker y Docker Compose, con volúmenes para datos y modelos |
 
-### Stack tecnológico
+## 🚀 Puesta en marcha
 
-| Capa | Tecnologías |
-|---|---|
-| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, pnpm |
-| Backend | Python 3.12, FastAPI, Uvicorn, Pydantic, HTTPX |
-| Procesamiento de PDF | PyMuPDF (extracción de texto, detección de encabezados y título del documento) |
-| OCR de facturas | Tesseract (`pytesseract`, idioma `spa`) y Pillow |
-| Embeddings | Sentence Transformers con `intfloat/multilingual-e5-small` |
-| Base de datos vectorial | ChromaDB (persistente, similitud coseno) |
-| LLM | Ollama con `qwen2.5:3b` (configurable mediante `OLLAMA_MODEL`), aceleración por GPU NVIDIA |
-| Infraestructura | Docker y Docker Compose |
+Requiere Docker con el plugin `docker compose`, una GPU NVIDIA con el [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) y los puertos `3000`, `8000` y `11434` libres.
 
-## 1. Requisitos previos
+```bash
+cp .env.example .env                       # opcional
+cp frontend/.env.example frontend/.env     # opcional
+docker compose up -d --build
+```
 
-Para ejecutar el proyecto se necesita:
+El primer arranque tarda más porque descarga imágenes, el modelo de embeddings y el LLM. Después:
 
-- Docker.
-- Docker Compose (plugin `docker compose`).
-- Git, para clonar el repositorio.
-- Una GPU NVIDIA con sus drivers y el [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), ya que el servicio `ollama` reserva la GPU (ver [Solución de problemas](#9-solución-de-problemas)).
-- Recursos de hardware suficientes para ejecutar los modelos seleccionados.
-- Los puertos `3000`, `8000` y `11434` libres en la máquina.
+| | |
+| --- | --- |
+| **Aplicación** | http://localhost:3000 |
+| **API** | http://localhost:8000 |
+| **Documentación de la API** | http://localhost:8000/docs |
 
-La aplicación se ejecuta mediante contenedores Docker, evitando la necesidad de instalar manualmente las dependencias de Python, Node.js o los servicios de infraestructura.
+Comandos útiles:
 
-## 2. Arquitectura
+```bash
+docker compose ps                  # estado de los servicios
+docker compose logs -f backend     # registros de un servicio
+docker stats --no-stream           # consumo de CPU y RAM
+docker compose down                # detener (conserva los datos)
+docker compose down -v             # detener y borrar volúmenes (obliga a reindexar)
+```
 
-La solución está compuesta por los siguientes servicios:
+### Configuración
+
+| Variable | Dónde | Por defecto | Para qué |
+| --- | --- | --- | --- |
+| `OLLAMA_MODEL` | `.env` | `qwen2.5:3b` | Modelo que genera las respuestas y extrae los datos de las facturas. |
+| `NEXT_PUBLIC_API_URL` | `frontend/.env` | `http://localhost:8000` | URL del backend vista desde el navegador. |
+| `EMBEDDING_MODEL` | `docker-compose.yml` | `intfloat/multilingual-e5-small` | Modelo de embeddings. |
+| `EMBEDDING_DEVICE` | `docker-compose.yml` | `cpu` | Dispositivo para calcular los embeddings. |
+| `MAX_CHUNK_SIZE` | backend | `1500` | Tamaño máximo de un fragmento, en caracteres. |
+| `SEMANTIC_SIMILARITY_THRESHOLD` | backend | `0.65` | Similitud por debajo de la cual se corta un fragmento. |
+
+Si cambias `OLLAMA_MODEL` con los servicios ya creados, vuelve a ejecutar `docker compose up -d --build`.
+
+## 🧩 Cómo funciona
+
+```
+PDF ──► PyMuPDF ──► encabezados ──► chunking semántico ──► «Documento: <título> / Sección: …» ──┐
+                                                                                              ├──► embeddings E5 ──► ChromaDB
+PNG ──► Tesseract OCR ──► extracción estructurada con el LLM ─────────────────────────────────┘
+
+Pregunta ──► embedding ──► top-k en ChromaDB ──► contexto + prompt ──► Ollama ──► respuesta + fuentes
+```
 
 | Servicio | Responsabilidad |
-|---|---|
-| `frontend` | Interfaz de usuario desarrollada con Next.js, React y Tailwind CSS. |
-| `backend` | API REST desarrollada con FastAPI. Gestiona la ingesta, recuperación documental y generación de respuestas. |
-| `ollama` | Ejecución local del modelo de lenguaje. |
-| ChromaDB | Almacenamiento y recuperación de embeddings vectoriales. |
+| --- | --- |
+| `pdf-ingestion` | Extrae, trocea e indexa los PDF de `documents/` al arrancar. |
+| `invoice-ingestion` | Aplica OCR a las facturas de `invoices/`, extrae sus datos con el LLM y las indexa. |
+| `ollama` / `ollama-init` | Sirve el LLM y descarga el modelo la primera vez. |
+| `backend` | API FastAPI: recuperación y generación de respuestas. |
+| `frontend` | Interfaz de chat en Next.js. |
 
-Los datos persistentes se almacenan mediante volúmenes Docker para conservar la información entre reinicios.
+## 🗂️ Cómo está construido
 
-## 3. Puesta en marcha
-
-### 3.1. Configurar las variables de entorno
-
-Los ficheros `.env` no se versionan. El repositorio incluye plantillas `.env.example` con valores por defecto que funcionan sin cambios:
-
-```bash
-cp .env.example .env
-cp frontend/.env.example frontend/.env
+```
+.
+├── docker-compose.yml
+├── documents/                              PDF técnicos de ejemplo
+├── invoices/                               facturas PNG de ejemplo
+├── backend/
+│   ├── app/
+│   │   ├── main.py                         aplicación FastAPI
+│   │   ├── dependencies.py                 construcción de los servicios
+│   │   ├── routes/                         /health y /query
+│   │   ├── models/                         documentos, chunks, facturas y consultas
+│   │   ├── propmt/rag_prompts.py           prompts del sistema y del usuario
+│   │   ├── repositories/
+│   │   │   └── vector_store_repository.py  acceso a ChromaDB
+│   │   └── services/
+│   │       ├── pdf_extraction_service.py   texto, fuentes y título de cada PDF
+│   │       ├── heading_detection_service.py detecta secciones por numeración, tamaño y mayúsculas
+│   │       ├── semantic_chunking_service.py corta por similitud entre párrafos
+│   │       ├── chunking_service.py         monta los fragmentos con título y sección
+│   │       ├── embedding_service.py        embeddings E5 (passage: / query:)
+│   │       ├── ingestion_service.py        pipeline de ingesta de PDF
+│   │       ├── invoice_*_service.py        OCR, extracción, validación e indexado de facturas
+│   │       ├── retrieval_service.py        búsqueda de fragmentos relevantes
+│   │       └── llm_service.py              llamada a Ollama y mapeo de fuentes
+│   └── scripts/
+│       ├── ingest_documents.py
+│       ├── ingest_invoices.py
+│       ├── rag_evaluate.py                 evaluación del endpoint /query
+│       └── evaluation_cases.json
+└── frontend/
+    ├── app/                                layout y página principal
+    ├── components/chat/                    chat, mensajes, fuentes y compositor
+    ├── lib/api.ts                          cliente del backend
+    └── types/chat.ts
 ```
 
-| Fichero | Variable | Valor por defecto | Descripción |
-|---|---|---|---|
-| `.env` | `OLLAMA_MODEL` | `qwen2.5:3b` | Modelo de Ollama usado para generar respuestas y extraer datos de las facturas. Se descarga automáticamente en el primer arranque. |
-| `frontend/.env` | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | URL del backend vista desde el navegador. |
+## 🧪 Evaluación
 
-Ambos ficheros son opcionales: si no existen, se usan los valores por defecto.
-
-El resto de la configuración del backend se define directamente en `docker-compose.yml`:
-
-| Variable | Valor | Descripción |
-|---|---|---|
-| `OLLAMA_BASE_URL` | `http://ollama:11434` | Dirección del servicio Ollama dentro de la red de Docker. |
-| `EMBEDDING_MODEL` | `intfloat/multilingual-e5-small` | Modelo de embeddings (se descarga de Hugging Face en el primer arranque). |
-| `EMBEDDING_DEVICE` | `cpu` | Dispositivo para calcular los embeddings. |
-| `EMBEDDING_BATCH_SIZE` | `32` | Tamaño de lote al calcular embeddings. |
-| `HF_HOME` | `/models/huggingface` | Caché de modelos de Hugging Face (volumen persistente). |
-| `INVOICES_DIR` | `/app/invoices` | Directorio de facturas que procesa `invoice-ingestion`. |
-
-Variables opcionales del backend, con su valor por defecto: `MAX_CHUNK_SIZE` (`1500`) y `SEMANTIC_SIMILARITY_THRESHOLD` (`0.65`).
-
-Si se cambia `OLLAMA_MODEL` con los servicios ya creados, hay que volver a levantarlos para que todos usen el nuevo modelo:
-
-```bash
-docker compose up -d --build
-```
-
-### 3.2. Construir y levantar los contenedores
-
-Ejecutar desde el directorio que contiene `docker-compose.yml`:
-
-```bash
-docker compose up -d --build
-```
-
-Este comando construye las imágenes necesarias y levanta los servicios definidos en Docker Compose.
-
-La primera ejecución puede tardar más tiempo debido a la descarga de imágenes, dependencias y modelos.
-
-### 3.3. Comprobar el estado de los servicios
-
-Para consultar el estado de los contenedores:
-
-```bash
-docker compose ps
-```
-
-Para consultar los registros de todos los servicios:
-
-```bash
-docker compose logs -f
-```
-
-También es posible consultar los registros de un servicio concreto:
-
-```bash
-docker compose logs -f backend
-docker compose logs -f frontend
-docker compose logs -f ollama
-```
-
-### 3.4. Acceder a la aplicación
-
-Una vez iniciados los servicios, la aplicación estará disponible en:
-
-- **Frontend:** http://localhost:3000
-- **Backend:** http://localhost:8000
-- **Documentación de la API:** http://localhost:8000/docs
-
-## 4. Inicialización de los datos
-
-Durante el arranque se debe completar la inicialización de los servicios necesarios para que la aplicación pueda realizar consultas.
-
-Este proceso comprende:
-
-1. Disponibilidad del servicio Ollama y del modelo de lenguaje seleccionado.
-2. Inicialización del almacenamiento vectorial.
-3. Ingesta de los documentos PDF.
-4. Procesamiento OCR y extracción estructurada de las facturas con el LLM.
-5. Indexación del contenido para permitir su consulta.
-
-La inicialización debe realizarse de acuerdo con las dependencias y condiciones de arranque definidas en Docker Compose.
-
-Para comprobar los registros de inicialización:
-
-```bash
-docker compose logs -f backend
-```
-
-Si la inicialización se realiza correctamente, el backend estará preparado para recibir consultas.
-
-## 5. Ejecución de las pruebas de evaluación
-
-El proyecto incluye un conjunto de pruebas automatizadas para evaluar el comportamiento del endpoint `/query`.
-
-El conjunto de evaluación se encuentra en:
-
-```text
-backend/
-└── scripts/
-    ├── rag_evaluate.py
-    ├── evaluation_cases.json
-    └── evaluation_results.json
-```
-
-### 5.1. Ejecutar la evaluación
-
-Con los contenedores levantados, ejecutar:
+Con los servicios levantados:
 
 ```bash
 docker compose exec backend python scripts/rag_evaluate.py
 ```
 
-El script realiza peticiones HTTP al endpoint `/query` y evalúa cada caso del conjunto de pruebas.
-
-Para cada pregunta se comprueba:
-
-- Si el sistema responde correctamente a nivel de disponibilidad.
-- Si el comportamiento de rechazo coincide con el esperado.
-- Si las respuestas afirmativas incluyen fuentes.
-- La latencia de la consulta.
-
-### 5.2. Añadir nuevos casos de evaluación
-
-Los casos se definen en `backend/scripts/evaluation_cases.json`.
-
-Ejemplo:
+Para cada caso comprueba que la API responde, que el rechazo coincide con el esperado, que las respuestas afirmativas incluyen fuentes y la latencia. Los casos están en `backend/scripts/evaluation_cases.json`:
 
 ```json
-[
-  {
-    "id": "technical_001",
-    "question": "¿Cuáles son los requisitos de montaje del inversor HX-5000?",
-    "expected_answer": "Se instala en pared vertical con cuatro tacos de expansión M8, dejando 300 mm libres por encima y por debajo y 200 mm a cada lateral. Pesa 21 kg y no debe exponerse a la radiación solar directa.",
-    "expected_refusal": false
-  },
-  {
-    "id": "out_of_scope_001",
-    "question": "¿Cuál es la capital de Francia?",
-    "expected_answer": "El sistema debe indicar que no dispone de información suficiente para responder.",
-    "expected_refusal": true
-  }
-]
+{
+  "id": "technical_001",
+  "question": "¿Qué distancia libre hay que dejar alrededor del inversor HX-5000?",
+  "expected_answer": "300 mm por encima y por debajo del equipo y 200 mm a cada lateral.",
+  "expected_refusal": false
+}
 ```
 
-Los campos disponibles son:
+## 🩺 Solución de problemas
 
-| Campo | Descripción |
-|---|---|
-| `id` | Identificador único del caso. |
-| `question` | Pregunta que se enviará al sistema. |
-| `expected_answer` | Respuesta de referencia para la evaluación. |
-| `expected_refusal` | Indica si el sistema debe rechazar la consulta. |
+<details>
+<summary><code>could not select device driver "nvidia" with capabilities: [[gpu]]</code></summary>
 
-## 6. Monitorización de recursos
-
-Para consultar el consumo de recursos de los contenedores:
-
-```bash
-docker stats
-```
-
-Para obtener una instantánea:
-
-```bash
-docker stats --no-stream
-```
-
-Estas mediciones permiten observar el consumo de CPU y RAM durante la ejecución.
-
-Para consultar la información de la GPU NVIDIA, cuando esté disponible:
-
-```bash
-nvidia-smi
-```
-
-Se recomienda realizar las mediciones durante:
-
-- La inicialización de los modelos.
-- La ingesta de documentos.
-- La ejecución de consultas.
-- La extracción de datos de facturas.
-
-Los resultados deben registrarse junto con las especificaciones del hardware utilizado.
-
-## 7. Detener los servicios
-
-Para detener y eliminar los contenedores y la red creada por Docker Compose:
-
-```bash
-docker compose down
-```
-
-Este comando conserva los volúmenes persistentes, por lo que no elimina la base de datos vectorial ni las cachés almacenadas en ellos.
-
-Para volver a levantar el proyecto:
-
-```bash
-docker compose up -d
-```
-
-**Importante:** si se desea eliminar también los volúmenes y todos los datos persistentes:
-
-```bash
-docker compose down -v
-```
-
-Este último comando elimina los datos almacenados en los volúmenes y obliga a realizar nuevamente los procesos de inicialización e ingesta.
-
-## 8. Consideraciones
-
-- El procesamiento de documentos y la inferencia se realizan localmente.
-- Los modelos y sus dependencias deben estar disponibles en el entorno antes de ejecutar el procesamiento.
-- Los volúmenes Docker permiten conservar los datos entre reinicios.
-- La evaluación puede ampliarse incorporando nuevos casos al dataset.
-- La eliminación de volúmenes implica perder los datos persistidos y tener que repetir la ingesta.
-- Los documentos y facturas incluidos son ficticios y se han generado únicamente con fines de demostración.
-
-## 9. Solución de problemas
-
-### `could not select device driver "nvidia" with capabilities: [[gpu]]`
-
-Docker no tiene acceso a la GPU. Comprobar que `nvidia-smi` funciona en la máquina e instalar el NVIDIA Container Toolkit (en Ubuntu/Debian, incluido WSL2 con Docker Engine nativo):
+Docker no tiene acceso a la GPU. Comprueba que `nvidia-smi` funciona e instala el NVIDIA Container Toolkit (Ubuntu/Debian, incluido WSL2 con Docker Engine nativo):
 
 ```bash
 curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
@@ -315,27 +193,36 @@ curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-contai
 sudo apt-get update && sudo apt-get install -y nvidia-container-toolkit
 sudo nvidia-ctk runtime configure --runtime=docker
 sudo systemctl restart docker
+docker run --rm --gpus all ubuntu nvidia-smi   # comprobación
 ```
 
-Para comprobarlo:
+</details>
 
-```bash
-docker run --rm --gpus all ubuntu nvidia-smi
-```
+<details>
+<summary><code>failed to bind host port 0.0.0.0:11434/tcp: address already in use</code></summary>
 
-### `failed to bind host port 0.0.0.0:11434/tcp: address already in use`
-
-Hay otra instancia de Ollama usando el puerto 11434, normalmente una instalación nativa en la máquina. Detenerla (y evitar que arranque sola) antes de levantar el proyecto:
+Hay otra instancia de Ollama usando el puerto, normalmente una instalación nativa. Detenla antes de levantar el proyecto:
 
 ```bash
 sudo systemctl disable --now ollama
 ```
 
-### `lookup ollama ... no such host` o servicios que quedan en estado `Created`
+</details>
 
-Suele deberse a contenedores de intentos fallidos anteriores. Recrearlos (los volúmenes y modelos descargados se conservan):
+<details>
+<summary><code>lookup ollama ... no such host</code> o servicios que se quedan en <code>Created</code></summary>
+
+Suele deberse a contenedores de intentos fallidos anteriores. Recréalos (los volúmenes y modelos se conservan):
 
 ```bash
 docker compose down
 docker compose up -d --build
 ```
+
+</details>
+
+---
+
+<div align="center">
+<sub>Los documentos y facturas incluidos son ficticios y se han generado únicamente con fines de demostración.</sub>
+</div>
