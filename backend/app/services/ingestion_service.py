@@ -67,13 +67,19 @@ class IngestionService:
             {
                 "document_id": chunk.document_id,
                 "filename": chunk.filename,
+                "document_title": chunk.document_title,
                 "page": chunk.page,
                 "section": chunk.section or "",
             }
             for chunk in chunks
         ]
 
-        # 5. Persist chunks and embeddings
+        # 5. Persist chunks and embeddings, replacing any previous
+        # version of this document so no stale chunks remain.
+        self._vector_store_repository.delete_document(
+            extracted_document.document_id
+        )
+
         self._vector_store_repository.add_chunks(
             ids=ids,
             documents=texts,

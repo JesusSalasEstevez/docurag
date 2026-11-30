@@ -33,6 +33,13 @@ class VectorStoreRepository:
             metadatas=metadatas,
         )
 
+    def delete_document(self, document_id: str) -> None:
+        """Remove every chunk belonging to the given document."""
+
+        self._collection.delete(
+            where={"document_id": document_id}
+        )
+
     def exists(self, chunk_id: str) -> bool:
         """Return True if a chunk with the given ID is already indexed."""
 

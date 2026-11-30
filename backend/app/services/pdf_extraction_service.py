@@ -24,6 +24,8 @@ class PDFExtractionService:
 
         with pymupdf.open(file_path) as pdf:
 
+            title = self._extract_title(pdf, file_path)
+
             for index, page in enumerate(pdf):
 
                 page_number = index + 1
@@ -53,8 +55,52 @@ class PDFExtractionService:
         return ExtractedDocument(
             document_id=file_path.stem,
             filename=file_path.name,
+            title=title,
             pages=pages,
         )
+
+    @staticmethod
+    def _extract_title(
+        pdf: pymupdf.Document,
+        file_path: Path,
+    ) -> str:
+        """
+        Resolve the document's key name, used to give every chunk
+        context about which product/document it belongs to.
+
+        Priority: PDF metadata title, then the largest-font text on
+        the first page, then the file name.
+        """
+
+        metadata_title = (pdf.metadata or {}).get("title", "").strip()
+
+        if metadata_title:
+            return metadata_title
+
+        if len(pdf) > 0:
+            spans = [
+                span
+                for block in pdf[0].get_text("dict")["blocks"]
+                for line in block.get("lines", [])
+                for span in line["spans"]
+                if span["text"].strip()
+            ]
+
+            if spans:
+                max_size = max(span["size"] for span in spans)
+
+                title = " ".join(
+                    span["text"].strip()
+                    for span in spans
+                    if abs(span["size"] - max_size) < 0.5
+                )
+
+                title = " ".join(title.split())
+
+                if 3 <= len(title) <= 200:
+                    return title
+
+        return file_path.stem.replace("_", " ").replace("-", " ")
 
 
     @staticmethod

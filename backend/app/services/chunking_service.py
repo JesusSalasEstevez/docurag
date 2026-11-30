@@ -49,12 +49,15 @@ class ChunkingService:
 
             for content in section_chunks:
 
-                # Include the heading in the embedded content.
-                chunk_text = (
-                    f"Sección: {section}\n\n{content}"
-                    if section
-                    else content
-                )
+                # Include the document title and heading in the
+                # embedded content, so every chunk carries the key
+                # name of the product/document it belongs to.
+                header = f"Documento: {document.title}"
+
+                if section and section != document.title:
+                    header += f"\nSección: {section}"
+
+                chunk_text = f"{header}\n\n{content}"
 
                 chunks.append(
                     DocumentChunk(
@@ -65,6 +68,7 @@ class ChunkingService:
                         ),
                         document_id=document.document_id,
                         filename=document.filename,
+                        document_title=document.title,
                         page=page,
                         text=chunk_text,
                         section=section,

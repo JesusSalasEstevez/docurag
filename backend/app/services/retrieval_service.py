@@ -59,6 +59,10 @@ class RetrievalService:
                     content=document,
                     document_id=metadata["document_id"],
                     filename=metadata["filename"],
+                    document_title=metadata.get(
+                        "document_title",
+                        "",
+                    ),
                     page=metadata["page"],
                     section=metadata.get("section", ""),
                     distance=distance,

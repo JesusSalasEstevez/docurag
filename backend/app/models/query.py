@@ -19,6 +19,7 @@ class RetrievedChunk(BaseModel):
     content: str
     document_id: str
     filename: str
+    document_title: str = ""
     page: int
     section: str = ""
     distance: float

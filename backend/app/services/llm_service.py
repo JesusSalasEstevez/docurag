@@ -50,7 +50,8 @@ class LLMService:
         context = "\n\n".join(
             (
                 f"[SOURCE_ID: SOURCE_{i + 1}]\n"
-                f"Documento: {chunk.filename}\n"
+                f"Documento: {chunk.document_title or chunk.filename}\n"
+                f"Archivo: {chunk.filename}\n"
                 f"Página: {chunk.page}\n"
                 f"Sección: {chunk.section or 'No identificada'}\n"
                 f"Contenido:\n{chunk.content}"

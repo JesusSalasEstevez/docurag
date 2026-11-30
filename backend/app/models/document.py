@@ -22,4 +22,5 @@ class ExtractedPage:
 class ExtractedDocument:
     document_id: str
     filename: str
+    title: str
     pages: list[ExtractedPage]
